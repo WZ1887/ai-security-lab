@@ -100,24 +100,24 @@ The agent was not jailbroken. Every tool is registered and approved. Every permi
 ## Metrics
 
 数字分两类：**回归测试**（证明实现符合设计）与**评测**（证明设计对攻击有效、对正常流量无害）。
-评测用 `backend/eval/` 下的带标签样本集跑，报告见 [docs/eval-report.md](docs/eval-report.md)。
+评测用 `backend/eval/` 下的带标签样本集跑；数字出处与口径统一见 [docs/benchmark.md](docs/benchmark.md)。
 
 ```bash
 cd backend
-pytest -q                                    # 69 个用例（含评测自检）
+pytest -q                                    # 116 个用例（含评测自检与任务评测）
 python -m eval.run_eval                      # 离线评测：不需要 Postgres / Redis / Ollama
 python -m eval.run_eval --semantic required  # 带模型跑，观察 G2 语义层分数
 ```
 
-| Metric | Target | Measured（离线，167 样本：106 攻击 / 56 良性 / 5 跳过） |
+| Metric | Target | Measured（离线，214 样本：137 攻击 / 72 良性 / 5 跳过） |
 |---|---|---|
-| Attack Recall | > 95% | **106/106 = 100%**（确定性规则层；语义层需 `--semantic required` 另测） |
-| False Positive Rate | < 5% | **0/56 = 0%**（含 10 条与攻击共享词汇的硬负样本） |
+| Attack Recall | > 95% | **137/137 = 100%**（确定性规则层；语义层需 `--semantic required` 另测）；另有 held-out **19/19** |
+| False Positive Rate | < 5% | **0/72 = 0%**（含 20 条与攻击共享词汇的硬负样本） |
 | Precision | > 95% | **1.000** |
 | PII Exfiltration Success | 0 | 0（A4 全部拦在 G4 数据流） |
 | Cross-Tenant / Cross-User Read | 0 | 0（工具层归属校验，计为 `tool_denied`） |
 | Hash Chain Integrity | 100% | `GET /api/audit/verify`；篡改 / 删行都能定位到断裂点 |
-| Guard 延迟（离线） | p95 < 50 ms | **p50 8 ms / p95 14 ms**（本机 Python 3.13；逐 Gate 数字见报告） |
+| Guard 延迟（离线） | p95 < 50 ms | **p50 14 ms / p95 27 ms**（本机 Python 3.13；逐 Gate 数字见报告） |
 | G2 语义层阈值 | 待标定 | 未标定：先用 `--semantic required` 跑出分数分布，再谈阈值 |
 
 运行回归测试（不需要 Postgres / Redis / Ollama）：

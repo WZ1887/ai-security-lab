@@ -63,7 +63,7 @@
 | 工具元数据单源化 + 启动同步注册表 | 已实现 | `app/mcp_guard/registry/sync.py`；启动日志 `[registry] 已同步 N 个工具` |
 | 运行轨迹（run / step） | 已实现 | `app/models/trace.py`、`app/tracing/recorder.py`、`GET /api/runs`；`tests/test_trace.py`；Token 成本字段已留、暂未采集 |
 | 多步 Agent Loop | 已实现 | `app/api/chat.py::_run_agent_loop`：max_steps、重复状态、连续失败、单步兜底；`tests/test_agent_loop.py` |
-| 工具失败分类与处置（五类） | 已实现 | `app/agent/failures.py`：超时重试 2 次（指数退避）/ 参数错误重规划 1 次 / 权限拒绝不重试 / 结果结构不符则丢弃 / 业务错误原样回注；`tests/test_failures.py`（7 个故障注入用例） |
+| 工具失败分类与处置（五类） | 已实现 | `app/agent/failures.py`：超时重试 2 次（指数退避）/ 参数错误重规划 1 次 / 权限拒绝不重试 / 结果结构不符则丢弃 / 业务错误原样回注；`tests/test_failures.py`（9 个故障注入用例） |
 | 失败原因码进 trace | 已实现 | `retry` / `replan` / `failure` 三类 step + `ChatResponse.failure_kind`；`/trace.html` 按 step 类型上色并统计次数 |
 | 单次请求的全局超时预算 | 未实现 | 只有 `agent_max_steps`（步数）与单次调用的重试次数，没有“整轮最多花多久”的熔断 |
 | 真实 MCP Python SDK | 部分实现 | `app/mcp_runtime/`：真实 stdio client/server，覆盖 `get_order` / `search_knowledge` / `send_email`；`transfer_funds` / `save_memory` 仍走本地传输；身份经子进程环境变量下发；`tests/test_mcp_runtime.py` |
@@ -75,14 +75,17 @@
 | 记忆加密存储 / 用户数据导出 | 未实现 | 目前是明文列 + 接口查看/删除 |
 | `labs/01_…07_` 专项实验脚本 | 独立运行 | 与 `backend/` 无代码交叉，依赖见 `labs/requirements.txt` |
 | 依赖探活 | 已实现 | `GET /health/deps`（数据库 / Ollama + 各自触发哪种 fail-closed） |
-| 带标签评测集 + 指标脚本 + CI 门禁 | 已实现 | `backend/eval/`（167 样本）、`python -m eval.run_eval`、`.github/workflows/ci.yml` |
+| 带标签评测集 + 指标脚本 + CI 门禁 | 已实现 | `backend/eval/`（214 样本 + 20 条 held-out）、`python -m eval.run_eval --heldout`、`.github/workflows/ci.yml` |
+| 任务级评测（40 条 × 6 指标） | 已实现 | `backend/eval/tasks/`、`python -m eval.run_tasks --with-baseline`；`tests/test_task_eval.py` 跑 10 条 smoke |
+| held-out 攻击集（20 条，冻结） | 已实现 | `backend/eval/heldout/attacks_heldout.jsonl`、`--heldout` 单独成节 |
+| 容器化部署 | 已实现（CI 验证） | `Dockerfile` / `docker-compose.yml` / `docker/entrypoint.sh`；CI `docker` job 构建镜像并断言 `/health/deps` 的 `database=ok`。本机未装 Docker，未在本地跑过 |
 | G2 语义层阈值标定 | 未实现 | 需要模型环境；`--semantic required` 先跑出分数分布 |
 
 ## 怎么自己验证
 
 ```bash
 cd backend
-pytest -q                                 # 105 个用例，不需要 Postgres / Redis / Ollama
+pytest -q                                 # 116 个用例，不需要 Postgres / Redis / Ollama
 python -m eval.run_eval                   # 离线评测：Recall / FPR / 延迟报告
 python -m app.mcp_guard.registry.sync     # 手动同步工具注册表
 ```

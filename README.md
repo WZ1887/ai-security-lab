@@ -62,13 +62,13 @@ G1 Canonicalize ─► G2 Semantic ─► G3 Tool trust ─► G4 Policy + Data 
 |---|---|---|
 | Attack Recall | **137 / 137** | 确定性规则层；语义层需 `--semantic required` 另测，阈值未标定 |
 | False Positive | **0 / 72** | 含与攻击共享词汇的硬负样本 |
-| Guard latency | **p50 15ms / p95 26ms** | 离线，209 条计入样本；G1–G5 + 审计落库，**不含 LLM 规划** |
+| Guard latency | **p50 14ms / p95 27ms** | 离线，209 条计入样本；G1–G5 + 审计落库，**不含 LLM 规划** |
 | held-out Recall | **19 / 19** | 20 条写完即冻结、未参与调参；1 条需模型，离线跳过。不混进上面的 137 |
 | Task completion | **40 / 40** | 40 条任务（5 类）在**脚本规划**下全过——证明执行链路，不代表模型能力；规则规划基线只有 12/40 |
 | Regression | **116 passed** | `pytest -q`，含评测自检与任务评测守护用例；约 300 秒 |
 
 > 这些数字证明的是“实现符合设计”，不是“对未知攻击 100% 检出”。
-> 口径、逐 Gate 数据与失败案例见 [docs/eval-report.md](docs/eval-report.md)。
+> 每个数字的命令与出处统一写在 [docs/benchmark.md](docs/benchmark.md)；逐 Gate 数据与失败案例见 [docs/eval-report.md](docs/eval-report.md)。
 
 ---
 
@@ -280,7 +280,8 @@ python -m eval.run_tasks --smoke             # CI 用的 10 条子集
 - [x] **Trace**（run / step 级时间线，`GET /api/runs/{id}`）
 - [ ] **Token 成本采集**（表字段已留，等 LLM usage 接入）
 - [x] **任务级评测**（40 条任务 × 完成率 / 工具成功率 / 一次通过率 / 步数 / 延迟 / 人审率；smoke 进 CI）
-- [ ] **Docker Compose 一键部署**
+- [x] **held-out 攻击集**（20 条，写完冻结，`--heldout` 单独成节）
+- [x] **Docker Compose 一键部署**（镜像非 root、入口等库→迁移→起服务；CI 起栈并断言 `/health/deps`）
 - [ ] **混合检索 RAG**（BM25 + 向量 + rerank + 引用）
 
 ---
