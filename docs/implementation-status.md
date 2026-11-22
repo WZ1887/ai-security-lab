@@ -78,7 +78,7 @@
 | 带标签评测集 + 指标脚本 + CI 门禁 | 已实现 | `backend/eval/`（214 样本 + 20 条 held-out）、`python -m eval.run_eval --heldout`、`.github/workflows/ci.yml` |
 | 任务级评测（40 条 × 6 指标） | 已实现 | `backend/eval/tasks/`、`python -m eval.run_tasks --with-baseline`；`tests/test_task_eval.py` 跑 10 条 smoke |
 | held-out 攻击集（20 条，冻结） | 已实现 | `backend/eval/heldout/attacks_heldout.jsonl`、`--heldout` 单独成节 |
-| 容器化部署 | 已实现（CI 验证） | `Dockerfile` / `docker-compose.yml` / `docker/entrypoint.sh`；CI `docker` job 构建镜像并断言 `/health/deps` 的 `database=ok`。本机未装 Docker，未在本地跑过 |
+| 容器化部署 | 已实现（本机 + CI 验证） | `Dockerfile` / `docker-compose.yml` / `docker/entrypoint.sh`；本机实测见 `docs/docker-verify.md`，CI `docker` job 构建镜像并断言 `/health/deps` 的 `database=ok` |
 | G2 语义层阈值标定 | 未实现 | 需要模型环境；`--semantic required` 先跑出分数分布 |
 
 ## 怎么自己验证

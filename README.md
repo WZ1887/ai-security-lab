@@ -96,6 +96,8 @@ docker compose down               # 加 -v 才连数据卷一起删
   想接本机模型就设 `OLLAMA_HOST=http://host.docker.internal:11434`。
 - 要 Redis 加 `--profile cache`（当前代码用不到，留给多 worker 场景）。
 - 镜像非 root 运行；`ENTRYPOINT` 会先等数据库、跑迁移，再起 uvicorn。
+- 没有模型也想跑通对话：`GUARD_DEMO_MODE=true docker compose up -d`（规划器换成确定性规则，和 `demo/run_demo.py` 同一套）。
+- 本机实测记录（容器状态 / 迁移日志 / A4 拦截 / 审计链）见 [docs/docker-verify.md](docs/docker-verify.md)。
 
 ### 方式 B：本机直接跑（改代码时）
 

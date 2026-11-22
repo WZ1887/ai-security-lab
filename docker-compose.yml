@@ -31,6 +31,9 @@ services:
       OLLAMA_HOST: ${GUARD_OLLAMA_HOST:-http://host.docker.internal:11434}
       MCP_TRANSPORT: ${MCP_TRANSPORT:-local}
       AGENT_LOOP: ${AGENT_LOOP:-1}
+      # 没有 Ollama 时想让容器也能跑通对话，就设 GUARD_DEMO_MODE=true：
+      # 规划器换成确定性的规则实现（demo/run_demo.py 用的是同一套），不需要模型。
+      DEMO_MODE: ${GUARD_DEMO_MODE:-false}
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
