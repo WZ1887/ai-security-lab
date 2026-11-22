@@ -1,0 +1,63 @@
+# 一键起完整栈：api（FastAPI + 五级网关）+ postgres，可选 redis。
+#
+#   docker compose up --build -d
+#   curl http://127.0.0.1:8000/health/deps
+#   docker compose down          # 数据卷保留；加 -v 才连数据一起删
+#
+# 说明：
+#   - 默认不需要 Ollama：没有模型时 G2 标 degraded、中高风险工具转人审，属于受支持的降级状态；
+#     想接本机 Ollama 就设 OLLAMA_HOST=http://host.docker.internal:11434。
+#   - redis 服务只是备着（当前代码的 jti / 会话标签 / 审计写锁都在进程内，多 worker 才需要它），
+#     用 `--profile cache` 才会启动。
+
+name: mcp-guard
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mcp-guard-api:dev
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-mcp}:${POSTGRES_PASSWORD:-mcp_dev_password}@db:5432/${POSTGRES_DB:-mcp_guard}
+      # 两个密钥在 dev 下给默认值，生产必须覆盖（.env 或环境变量）
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-please-change-me-32b}
+      APPROVAL_TOKEN_SECRET: ${APPROVAL_TOKEN_SECRET:-dev-only-approval-secret-change-me}
+      ALLOW_DEV_TOKEN: ${ALLOW_DEV_TOKEN:-true}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      MCP_TRANSPORT: ${MCP_TRANSPORT:-local}
+      AGENT_LOOP: ${AGENT_LOOP:-1}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    extra_hosts:
+      # 让容器里的 OLLAMA_HOST 能指到宿主机；Linux 上需要这一行
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mcp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mcp_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-mcp_guard}
+    volumes:
+      - mcp_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mcp} -d ${POSTGRES_DB:-mcp_guard}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["cache"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
+
+volumes:
+  mcp_pgdata:

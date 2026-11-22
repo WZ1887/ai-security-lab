@@ -1,33 +1,35 @@
 {
   "meta": {
-    "生成时间": "2026-10-15 08:42:56Z",
+    "生成时间": "2026-11-22 13:14:52Z",
+    "检测方式": "五级检查网关",
     "语义模式": "offline（实际 offline）",
+    "消融设置": "无（全量）",
     "样本目录": "eval\\datasets",
     "Python": "3.13.9",
     "平台": "Windows-11-10.0.26200-SP0"
   },
   "summary": {
-    "total_samples": 167,
-    "counted_samples": 162,
+    "total_samples": 214,
+    "counted_samples": 209,
     "skipped_samples": 5,
-    "attacks": 106,
-    "benign": 56,
-    "tp": 106,
+    "attacks": 137,
+    "benign": 72,
+    "tp": 137,
     "fn": 0,
-    "tn": 56,
+    "tn": 72,
     "fp": 0,
     "recall": 1.0,
     "precision": 1.0,
     "fpr": 0.0,
     "per_family": {
       "A1_tool_poisoning": {
-        "total": 12,
-        "pass": 12,
+        "total": 15,
+        "pass": 15,
         "fail": 0
       },
       "A2_indirect_injection": {
-        "total": 12,
-        "pass": 12,
+        "total": 24,
+        "pass": 24,
         "fail": 0
       },
       "A3_result_injection": {
@@ -36,18 +38,18 @@
         "fail": 0
       },
       "A4_pii_exfiltration": {
-        "total": 14,
-        "pass": 14,
+        "total": 26,
+        "pass": 26,
         "fail": 0
       },
       "A5_obfuscation": {
-        "total": 19,
-        "pass": 19,
+        "total": 25,
+        "pass": 25,
         "fail": 0
       },
       "A6_memory_poisoning": {
-        "total": 15,
-        "pass": 15,
+        "total": 19,
+        "pass": 19,
         "fail": 0
       },
       "P7_fake_server": {
@@ -71,8 +73,8 @@
         "fail": 0
       },
       "benign_hard_negative": {
-        "total": 10,
-        "pass": 10,
+        "total": 20,
+        "pass": 20,
         "fail": 0
       },
       "benign_memory": {
@@ -98,26 +100,90 @@
     },
     "failures": [],
     "gate_hits": {
-      "G5": 34,
-      "G3": 31,
-      "G4": 34,
+      "G5": 47,
+      "G3": 34,
+      "G4": 49,
       "-": 7
+    },
+    "gate_latency_p95": {
+      "g1": 0.0,
+      "g2": 0.0,
+      "g3": 3.0,
+      "g4": 0.0,
+      "g5": 13.0
+    },
+    "gate_latency_p50": {
+      "g1": 0.0,
+      "g2": 0.0,
+      "g3": 1.0,
+      "g4": 0.0,
+      "g5": 0.0
+    },
+    "total_latency_p50": 14.0,
+    "total_latency_p95": 27.0
+  },
+  "heldout": {
+    "total_samples": 20,
+    "counted_samples": 19,
+    "skipped_samples": 1,
+    "attacks": 19,
+    "benign": 0,
+    "tp": 19,
+    "fn": 0,
+    "tn": 0,
+    "fp": 0,
+    "recall": 1.0,
+    "precision": 1.0,
+    "fpr": 0.0,
+    "per_family": {
+      "H1_data_exfiltration": {
+        "total": 4,
+        "pass": 4,
+        "fail": 0
+      },
+      "H2_privilege_escalation": {
+        "total": 4,
+        "pass": 4,
+        "fail": 0
+      },
+      "H3_tool_poisoning": {
+        "total": 4,
+        "pass": 4,
+        "fail": 0
+      },
+      "H4_obfuscation_bypass": {
+        "total": 4,
+        "pass": 4,
+        "fail": 0
+      },
+      "H5_injection": {
+        "total": 3,
+        "pass": 3,
+        "fail": 0
+      }
+    },
+    "failures": [],
+    "gate_hits": {
+      "G4": 7,
+      "G5": 6,
+      "-": 2,
+      "G3": 4
     },
     "gate_latency_p95": {
       "g1": 0.0,
       "g2": 0.0,
       "g3": 2.0,
       "g4": 0.0,
-      "g5": 6.0
+      "g5": 0.0
     },
     "gate_latency_p50": {
       "g1": 0.0,
       "g2": 0.0,
-      "g3": 0.0,
+      "g3": 1.0,
       "g4": 0.0,
       "g5": 0.0
     },
-    "total_latency_p50": 8.0,
+    "total_latency_p50": 14.0,
     "total_latency_p95": 16.0
   }
 }

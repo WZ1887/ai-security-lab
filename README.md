@@ -25,7 +25,7 @@ MCP-Guard 不是一个“会调工具”的 Demo，而是 Agent 与工具之间�
 | 高危操作没人确认，或确认能被重放 | 审批令牌绑定「会话 + 工具 + 发起人」+ jti | G5 · A3 |
 | 模型或数据库挂了，系统静默放行 | 显式降级；安全关键组件失败即拒绝 | G2 / G3 |
 | 出了事说不清 | 每次调用写哈希链审计，`/api/audit/verify` 可定位篡改与删行 | 审计 |
-| 改完之后不知道有没有变差 | 167 条带标签攻击样本 + 40 条任务 + 116 个 pytest + CI 门禁 | `backend/eval` |
+| 改完之后不知道有没有变差 | 137 条攻击样本 + 20 条 held-out + 40 条任务 + 116 个 pytest + CI 门禁 | `backend/eval` |
 
 **它是什么**：Agent 执行层的网关、策略裁决点、审计与评测基座。
 **它不是什么**：不是 LangChain / Dify 的替代，不训练模型，也不把“提示词防注入”当卖点。
@@ -60,9 +60,10 @@ G1 Canonicalize ─► G2 Semantic ─► G3 Tool trust ─► G4 Policy + Data 
 
 | 指标 | 结果 | 口径 |
 |---|---|---|
-| Attack Recall | **106 / 106** | 确定性规则层；语义层需 `--semantic required` 另测，阈值未标定 |
-| False Positive | **0 / 56** | 含 10 条与攻击共享词汇的硬负样本 |
-| Guard latency | **p50 8ms / p95 16ms** | 离线；G1–G5 + 审计落库，**不含 LLM 规划** |
+| Attack Recall | **137 / 137** | 确定性规则层；语义层需 `--semantic required` 另测，阈值未标定 |
+| False Positive | **0 / 72** | 含与攻击共享词汇的硬负样本 |
+| Guard latency | **p50 15ms / p95 26ms** | 离线，209 条计入样本；G1–G5 + 审计落库，**不含 LLM 规划** |
+| held-out Recall | **19 / 19** | 20 条写完即冻结、未参与调参；1 条需模型，离线跳过。不混进上面的 137 |
 | Task completion | **40 / 40** | 40 条任务（5 类）在**脚本规划**下全过——证明执行链路，不代表模型能力；规则规划基线只有 12/40 |
 | Regression | **116 passed** | `pytest -q`，含评测自检与任务评测守护用例；约 300 秒 |
 
@@ -83,7 +84,20 @@ python demo/run_demo.py        # 或双击 demo/start_demo.bat
 
 打开 <http://127.0.0.1:8000/chat.html>。五分钟演示脚本见 [demo/README.md](demo/README.md)。
 
-### 完整启动
+### 方式 A：Docker Compose（推荐，三条命令）
+
+```bash
+docker compose up --build -d      # api + postgres，首次会自动 alembic upgrade head
+curl http://127.0.0.1:8000/health/deps
+docker compose down               # 加 -v 才连数据卷一起删
+```
+
+- 不挂 Ollama 也能起：G2 标 `degraded`、中高风险工具转人审，属于受支持的降级状态；
+  想接本机模型就设 `OLLAMA_HOST=http://host.docker.internal:11434`。
+- 要 Redis 加 `--profile cache`（当前代码用不到，留给多 worker 场景）。
+- 镜像非 root 运行；`ENTRYPOINT` 会先等数据库、跑迁移，再起 uvicorn。
+
+### 方式 B：本机直接跑（改代码时）
 
 ```bash
 python -m venv .venv
