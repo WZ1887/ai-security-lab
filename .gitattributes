@@ -22,6 +22,10 @@
 *.bat     text eol=crlf
 *.ps1     text eol=crlf
 
+# 容器内执行的 shell 脚本必须是 LF：CRLF 会让 shebang 变成 "#!/bin/sh\r"，
+# 镜像里报 "no such file or directory"，排查成本高
+*.sh      text eol=lf
+
 # 二进制
 *.png     binary
 *.jpg     binary

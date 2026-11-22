@@ -27,7 +27,8 @@ COPY backend/ backend/
 COPY frontend/ frontend/
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 
-RUN chmod +x /usr/local/bin/entrypoint.sh \
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
+    && chmod +x /usr/local/bin/entrypoint.sh \
     && useradd --create-home --uid 10001 --shell /usr/sbin/nologin guard \
     && chown -R guard:guard /app
 

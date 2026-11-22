@@ -53,3 +53,36 @@ jobs:
           path: |
             backend/eval-report.md
             backend/eval-report.json
+
+  # 真起一遍容器栈：镜像能构建、迁移能跑、/health/deps 的数据库是 ok。
+  # 本机没装 Docker，这一步是 ISSUE-06 在实际环境里的验收。
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t mcp-guard-api:ci .
+
+      - name: Boot the stack and probe health
+        run: |
+          docker compose up -d --build
+          for _ in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          echo '--- /health ---'
+          curl -fsS http://127.0.0.1:8000/health
+          echo
+          echo '--- /health/deps ---'
+          curl -fsS http://127.0.0.1:8000/health/deps | tee /tmp/deps.json
+          echo
+          grep -q '"database":"ok"' /tmp/deps.json
+
+      - name: Container logs
+        if: always()
+        run: docker compose logs --no-color
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
