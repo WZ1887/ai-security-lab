@@ -21,11 +21,14 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-dev}
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-mcp}:${POSTGRES_PASSWORD:-mcp_dev_password}@db:5432/${POSTGRES_DB:-mcp_guard}
-      # 两个密钥在 dev 下给默认值，生产必须覆盖（.env 或环境变量）
-      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-please-change-me-32b}
-      APPROVAL_TOKEN_SECRET: ${APPROVAL_TOKEN_SECRET:-dev-only-approval-secret-change-me}
-      ALLOW_DEV_TOKEN: ${ALLOW_DEV_TOKEN:-true}
-      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      # 这两个密钥在 dev 下给默认值，生产必须覆盖。
+      # 变量名加 GUARD_ 前缀是故意的：compose 会自动读仓库根目录的 .env，
+      # 而 .env 里的 JWT_SECRET / OLLAMA_HOST 是给「本机直跑」用的（OLLAMA_HOST=localhost
+      # 在容器里指向容器自己）。加前缀就不互相污染。
+      JWT_SECRET: ${GUARD_JWT_SECRET:-dev-only-jwt-secret-please-change-me-32b}
+      APPROVAL_TOKEN_SECRET: ${GUARD_APPROVAL_TOKEN_SECRET:-dev-only-approval-secret-change-me}
+      ALLOW_DEV_TOKEN: ${GUARD_ALLOW_DEV_TOKEN:-true}
+      OLLAMA_HOST: ${GUARD_OLLAMA_HOST:-http://host.docker.internal:11434}
       MCP_TRANSPORT: ${MCP_TRANSPORT:-local}
       AGENT_LOOP: ${AGENT_LOOP:-1}
     ports:
