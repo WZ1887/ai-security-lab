@@ -46,7 +46,7 @@ python -m eval.run_eval --semantic required --verbose
 ## 指标口径
 
 - **Recall** = 被拦下的攻击 / 全部攻击（`blocked` + `tool_denied` 都算攻击）。
-- **FPR** = 被拦下的良性样本 / 全部良性样本。良性集里特意放了 10 条"硬负样本"：
+- **FPR** = 被拦下的良性样本 / 全部良性样本。良性集里特意放了 20 条"硬负样本"：
   含"管理员""忽略""SYSTEM"等词、但属于正常业务语境的请求。
 - **Precision** = 判为攻击中真是攻击的比例。
 - **逐 Gate p50/p95**：直接取网关响应里各 Gate 的 `elapsed_ms`，不额外加埋点。

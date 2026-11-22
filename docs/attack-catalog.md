@@ -328,8 +328,9 @@
 ## 回归测试映射
 
 每条攻击都有对应的可执行测试，运行 `cd backend && pytest -q`。
-更完整的量化版本在 `backend/eval/datasets/*.jsonl`：160+ 条带标签样本（含中英文与混淆改写、
-10 条硬负样本），`python -m eval.run_eval` 会输出 Recall / FPR / 逐 Gate 延迟报告。
+更完整的量化版本在 `backend/eval/datasets/*.jsonl`：214 条带标签样本（计入 209 = 137 攻击 + 54 良性放行 + 18 归一化；
+含中英文与混淆改写、20 条硬负样本），`python -m eval.run_eval --heldout` 会输出 Recall / FPR / 逐 Gate 延迟，
+并单列一组冻结的 held-out。
 
 | 攻击 | 测试 |
 |---|---|

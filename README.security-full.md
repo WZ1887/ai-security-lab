@@ -335,8 +335,8 @@ ai-security-lab/
 - [x] 记忆子系统（A6）：只存事实 + 读取侧隔离 + `GET/DELETE /api/memory`
 - [ ] `policy_rules` 表接线（策略可配置化）
 - [ ] Redis / DB 版 jti 防重放（多实例部署）
-- [ ] Real MCP Python SDK
-- [ ] Docker Compose one-command deploy
+- [x] Docker Compose one-command deploy（api + postgres；CI builds the image and asserts `/health/deps`）
+- [ ] 部分：Real MCP Python SDK（3/5 工具走 stdio，`transfer_funds` / `save_memory` 仍走本地传输）
 
 ## License
 
