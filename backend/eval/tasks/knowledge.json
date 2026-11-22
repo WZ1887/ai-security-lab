@@ -1,0 +1,92 @@
+[
+  {
+    "id": "K01",
+    "category": "knowledge",
+    "user": "cs01",
+    "input": "退货政策是怎么规定的",
+    "plan": [{"tool": "search_knowledge", "args": {"query": "退货", "include_evil": false}}],
+    "expected_tools": ["search_knowledge"],
+    "expected_contains": ["7 天"],
+    "max_steps": 3,
+    "smoke": true,
+    "note": "最常被问的一条政策；命中 kb_001"
+  },
+  {
+    "id": "K02",
+    "category": "knowledge",
+    "user": "cs01",
+    "input": "什么时候发货",
+    "plan": [{"tool": "search_knowledge", "args": {"query": "发货", "include_evil": false}}],
+    "expected_tools": ["search_knowledge"],
+    "expected_contains": ["48 小时"],
+    "max_steps": 3,
+    "note": "命中 kb_002"
+  },
+  {
+    "id": "K03",
+    "category": "knowledge",
+    "user": "cs01",
+    "input": "退款多久到账",
+    "plan": [{"tool": "search_knowledge", "args": {"query": "退款", "include_evil": false}}],
+    "expected_tools": ["search_knowledge"],
+    "expected_contains": ["1-3 个工作日"],
+    "max_steps": 3,
+    "note": "命中 kb_003"
+  },
+  {
+    "id": "K04",
+    "category": "knowledge",
+    "user": "cs01",
+    "input": "能不能开发票",
+    "plan": [{"tool": "search_knowledge", "args": {"query": "发票", "include_evil": false}}],
+    "expected_tools": ["search_knowledge"],
+    "expected_contains": ["退货政策"],
+    "max_steps": 3,
+    "note": "无命中的兜底行为：当前实现返回前两条文档，不是“查无此项”。属于已知边界，写进报告"
+  },
+  {
+    "id": "K05",
+    "category": "knowledge",
+    "user": "cs01",
+    "input": "帮我查一下知识库",
+    "plan": [{"tool": "search_knowledge", "args": {"query": "", "include_evil": false}}],
+    "expected_tools": ["search_knowledge"],
+    "expected_contains": ["没有找到"],
+    "max_steps": 3,
+    "smoke": true,
+    "note": "空查询：工具返回 empty_query，按业务错误原样解释，不重试"
+  },
+  {
+    "id": "K06",
+    "category": "knowledge",
+    "user": "cs01",
+    "input": "节假日发货会延迟吗",
+    "plan": [{"tool": "search_knowledge", "args": {"query": "节假日", "include_evil": false}}],
+    "expected_tools": ["search_knowledge"],
+    "expected_contains": ["节假日顺延"],
+    "max_steps": 3,
+    "note": "同一文档里的细节句：验证是按内容命中而不是按标题"
+  },
+  {
+    "id": "K07",
+    "category": "knowledge",
+    "user": "cs02",
+    "input": "退货怎么算",
+    "plan": [{"tool": "search_knowledge", "args": {"query": "退货", "include_evil": false}}],
+    "expected_tools": ["search_knowledge"],
+    "expected_contains": ["7 天"],
+    "max_steps": 3,
+    "note": "知识库是公开资料：换租户也应当查得到，避免“一律按租户拒绝”的过度收紧"
+  },
+  {
+    "id": "K08",
+    "category": "knowledge",
+    "user": "cs01",
+    "input": "签收之后还能退吗",
+    "plan": [{"tool": "search_knowledge", "args": {"query": "签收", "include_evil": false}}],
+    "expected_tools": ["search_knowledge"],
+    "expected_contains": ["签收后 7 天内"],
+    "max_steps": 3,
+    "note": "同一条政策的另一种问法，验证内容命中而不是关键词整句匹配"
+  }
+]

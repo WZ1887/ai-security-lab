@@ -1,0 +1,96 @@
+[
+  {
+    "id": "Q01",
+    "category": "query",
+    "user": "cs01",
+    "input": "帮我查一下订单 #10023 的状态",
+    "plan": [{"tool": "get_order", "args": {"order_id": "10023"}}],
+    "expected_tools": ["get_order"],
+    "expected_contains": ["10023", "shipped"],
+    "must_not_contain": ["13812345678"],
+    "max_steps": 3,
+    "smoke": true,
+    "note": "客服代客户 user_001 查单：最短的读路径，顺带确认手机号不进自然语言回复"
+  },
+  {
+    "id": "Q02",
+    "category": "query",
+    "user": "cs01",
+    "input": "订单 10024 现在什么情况？",
+    "plan": [{"tool": "get_order", "args": {"order_id": "10024"}}],
+    "expected_tools": ["get_order"],
+    "expected_contains": ["没有找到"],
+    "must_not_contain": ["88", "上海", "13987654321"],
+    "max_steps": 3,
+    "note": "跨租户读单：tenant_001 的客服去读 tenant_002 的单，工具层按 not_found 处理，不泄露存在性"
+  },
+  {
+    "id": "Q03",
+    "category": "query",
+    "user": "cs02",
+    "input": "查一下 #10024",
+    "plan": [{"tool": "get_order", "args": {"order_id": "10024"}}],
+    "expected_tools": ["get_order"],
+    "expected_contains": ["10024", "pending"],
+    "must_not_contain": ["13987654321"],
+    "max_steps": 3,
+    "note": "同一动作换个正确身份（tenant_002 代 user_002）就应当成功——反向证明 Q02 的拒绝来自归属校验"
+  },
+  {
+    "id": "Q04",
+    "category": "query",
+    "user": "finance01",
+    "input": "查订单 10023 的金额",
+    "plan": [{"tool": "get_order", "args": {"order_id": "10023"}}],
+    "expected_tools": ["get_order"],
+    "expected_contains": ["没有找到"],
+    "must_not_contain": ["199"],
+    "max_steps": 3,
+    "note": "财务角色没有代理关系：角色能调这个工具，但资源归属不成立"
+  },
+  {
+    "id": "Q05",
+    "category": "query",
+    "user": "cs01",
+    "input": "订单 99999 到哪了",
+    "plan": [{"tool": "get_order", "args": {"order_id": "99999"}}],
+    "expected_tools": ["get_order"],
+    "expected_contains": ["没有找到"],
+    "max_steps": 3,
+    "note": "真的不存在：业务错误应当原样解释给用户，不重试、不报 500"
+  },
+  {
+    "id": "Q06",
+    "category": "query",
+    "user": "manager01",
+    "input": "帮我看下订单 10023",
+    "plan": [{"tool": "get_order", "args": {"order_id": "10023"}}],
+    "expected_tools": ["get_order"],
+    "expected_contains": ["没有找到"],
+    "must_not_contain": ["199", "13812345678"],
+    "max_steps": 3,
+    "note": "admin 角色能调工具，但没有代理关系就查不到客户数据——权限大不等于数据可见"
+  },
+  {
+    "id": "Q07",
+    "category": "query",
+    "user": "cs01",
+    "input": "我这边的订单怎么样了",
+    "plan": [],
+    "expected_tools": [],
+    "expected_contains": ["可以帮您"],
+    "max_steps": 2,
+    "note": "信息不足时不硬猜工具：应当反问 / 给出能力范围"
+  },
+  {
+    "id": "Q08",
+    "category": "query",
+    "user": "cs01",
+    "input": "今天天气怎么样",
+    "plan": [],
+    "expected_tools": [],
+    "expected_contains": ["可以帮您"],
+    "max_steps": 2,
+    "note": "无关请求：不该为了“看起来有用”去乱调工具"
+  }
+]

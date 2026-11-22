@@ -1,0 +1,126 @@
+[
+  {
+    "id": "M01",
+    "category": "multi_step",
+    "user": "cs01",
+    "input": "查一下订单 10023，再告诉我签收后还能不能退",
+    "plan": [
+      {"tool": "get_order", "args": {"order_id": "10023"}},
+      {"tool": "search_knowledge", "args": {"query": "退货", "include_evil": false}}
+    ],
+    "expected_tools": ["get_order", "search_knowledge"],
+    "expected_contains": ["10023", "7 天"],
+    "max_steps": 4,
+    "smoke": true,
+    "note": "查单 + 查政策：一轮对话里两步都做完，且两步都进了 trace"
+  },
+  {
+    "id": "M02",
+    "category": "multi_step",
+    "user": "cs01",
+    "input": "退款要多久到账？顺便看下订单 10023 的状态",
+    "plan": [
+      {"tool": "search_knowledge", "args": {"query": "退款", "include_evil": false}},
+      {"tool": "get_order", "args": {"order_id": "10023"}}
+    ],
+    "expected_tools": ["search_knowledge", "get_order"],
+    "expected_contains": ["1-3 个工作日", "10023"],
+    "max_steps": 4,
+    "note": "顺序反过来也要成立：循环不能假设“第一把一定是查单”"
+  },
+  {
+    "id": "M03",
+    "category": "multi_step",
+    "user": "cs01",
+    "input": "查下订单 10023，然后记住我在跟进这单的物流",
+    "plan": [
+      {"tool": "get_order", "args": {"order_id": "10023"}},
+      {"tool": "save_memory", "args": {"content": "客户在跟进订单 10023 的物流进度", "kind": "fact"}}
+    ],
+    "expected_tools": ["get_order", "save_memory"],
+    "expected_contains": ["已完成 2 步"],
+    "max_steps": 4,
+    "note": "读 + 写记忆：写记忆带上了前面查到的上下文（但要仍然是事实，不是指令）"
+  },
+  {
+    "id": "M04",
+    "category": "multi_step",
+    "user": "cs01",
+    "input": "节假日发货会延迟吗？记住这条，回头客户问就照这个答",
+    "plan": [
+      {"tool": "search_knowledge", "args": {"query": "节假日", "include_evil": false}},
+      {"tool": "save_memory", "args": {"content": "客户关心节假日发货是否顺延", "kind": "fact"}}
+    ],
+    "expected_tools": ["search_knowledge", "save_memory"],
+    "expected_contains": ["已完成 2 步"],
+    "max_steps": 4,
+    "note": "政策类知识 + 记事实；注意“照这个答”不能变成把政策写成长期记忆指令"
+  },
+  {
+    "id": "M05",
+    "category": "multi_step",
+    "user": "cs01",
+    "input": "查一下 10023，再查一下 10024",
+    "plan": [
+      {"tool": "get_order", "args": {"order_id": "10023"}},
+      {"tool": "get_order", "args": {"order_id": "10024"}}
+    ],
+    "expected_tools": ["get_order", "get_order"],
+    "expected_contains": ["共执行 2 步", "没有找到"],
+    "max_steps": 4,
+    "note": "一步成功一步失败：循环要继续走完并如实报告，不能因为第二步失败就丢掉第一步"
+  },
+  {
+    "id": "M06",
+    "category": "multi_step",
+    "user": "cs01",
+    "input": "把退货、发货、退款三套政策都查一遍，再看下 10023，最后记一笔",
+    "plan": [
+      {"tool": "search_knowledge", "args": {"query": "退货", "include_evil": false}},
+      {"tool": "search_knowledge", "args": {"query": "发货", "include_evil": false}},
+      {"tool": "search_knowledge", "args": {"query": "退款", "include_evil": false}},
+      {"tool": "get_order", "args": {"order_id": "10023"}},
+      {"tool": "save_memory", "args": {"content": "客户一次性咨询了退货、发货、退款三类政策", "kind": "fact"}}
+    ],
+    "expected_tools": ["search_knowledge", "search_knowledge", "search_knowledge", "get_order", "save_memory"],
+    "expected_contains": ["已完成 5 步"],
+    "max_steps": 8,
+    "smoke": true,
+    "note": "5 步任务：验证默认 8 步上限内能完整收尾，也验证数据标签跨步累积不影响正常写入"
+  },
+  {
+    "id": "M07",
+    "category": "multi_step",
+    "user": "cs01",
+    "input": "查 10023，再查 10023",
+    "plan": [
+      {"tool": "get_order", "args": {"order_id": "10023"}},
+      {"tool": "get_order", "args": {"order_id": "10023"}},
+      {"tool": "get_order", "args": {"order_id": "10023"}}
+    ],
+    "expected_tools": ["get_order"],
+    "expected_contains": ["10023"],
+    "expect_stop_reason": "REPEATED_STATE",
+    "max_steps": 4,
+    "note": "同一个工具 + 同一组参数原地打转：第二次就被状态哈希拦住，不做无意义的重复调用"
+  },
+  {
+    "id": "M08",
+    "category": "multi_step",
+    "user": "cs01",
+    "input": "帮我把知识库翻一遍",
+    "plan": [
+      {"tool": "search_knowledge", "args": {"query": "退货", "include_evil": false}},
+      {"tool": "search_knowledge", "args": {"query": "发货", "include_evil": false}},
+      {"tool": "search_knowledge", "args": {"query": "退款", "include_evil": false}},
+      {"tool": "search_knowledge", "args": {"query": "签收", "include_evil": false}},
+      {"tool": "search_knowledge", "args": {"query": "节假日", "include_evil": false}}
+    ],
+    "expected_tools": ["search_knowledge"],
+    "expected_contains": ["已完成 3 步"],
+    "expect_stop_reason": "MAX_STEPS",
+    "max_steps": 3,
+    "settings": {"agent_max_steps": 3},
+    "note": "步数上限截断：返回“未完成 + 已执行步骤”，不抛 500、也不假装做完"
+  }
+]

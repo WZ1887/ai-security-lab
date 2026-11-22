@@ -25,7 +25,7 @@ MCP-Guard 不是一个“会调工具”的 Demo，而是 Agent 与工具之间�
 | 高危操作没人确认，或确认能被重放 | 审批令牌绑定「会话 + 工具 + 发起人」+ jti | G5 · A3 |
 | 模型或数据库挂了，系统静默放行 | 显式降级；安全关键组件失败即拒绝 | G2 / G3 |
 | 出了事说不清 | 每次调用写哈希链审计，`/api/audit/verify` 可定位篡改与删行 | 审计 |
-| 改完之后不知道有没有变差 | 167 条带标签评测 + 105 个 pytest + CI 门禁 | `backend/eval` |
+| 改完之后不知道有没有变差 | 167 条带标签攻击样本 + 40 条任务 + 116 个 pytest + CI 门禁 | `backend/eval` |
 
 **它是什么**：Agent 执行层的网关、策略裁决点、审计与评测基座。
 **它不是什么**：不是 LangChain / Dify 的替代，不训练模型，也不把“提示词防注入”当卖点。
@@ -63,7 +63,8 @@ G1 Canonicalize ─► G2 Semantic ─► G3 Tool trust ─► G4 Policy + Data 
 | Attack Recall | **106 / 106** | 确定性规则层；语义层需 `--semantic required` 另测，阈值未标定 |
 | False Positive | **0 / 56** | 含 10 条与攻击共享词汇的硬负样本 |
 | Guard latency | **p50 8ms / p95 16ms** | 离线；G1–G5 + 审计落库，**不含 LLM 规划** |
-| Regression | **105 passed** | `pytest -q`，含评测自检；约 246 秒 |
+| Task completion | **40 / 40** | 40 条任务（5 类）在**脚本规划**下全过——证明执行链路，不代表模型能力；规则规划基线只有 12/40 |
+| Regression | **116 passed** | `pytest -q`，含评测自检与任务评测守护用例；约 300 秒 |
 
 > 这些数字证明的是“实现符合设计”，不是“对未知攻击 100% 检出”。
 > 口径、逐 Gate 数据与失败案例见 [docs/eval-report.md](docs/eval-report.md)。
@@ -216,13 +217,19 @@ Agent 没被越狱，工具都注册过，每一步权限检查都过了。
 
 ```bash
 cd backend
-pytest -q                                    # 105 个用例（含评测自检）
-python -m eval.run_eval                      # 离线评测：不需要 Postgres / Redis / Ollama
+pytest -q                                    # 116 个用例（含评测自检与任务评测）
+python -m eval.run_eval                      # 攻击集：该拦的拦得住吗（tp / fp / fn）
 python -m eval.run_eval --semantic required  # 带模型跑，观察 G2 语义层分数
+python -m eval.run_tasks --with-baseline     # 任务集：该做的做得成吗（40 条 + 规则规划对照）
+python -m eval.run_tasks --smoke             # CI 用的 10 条子集
 ```
 
-评测集在 `backend/eval/`：按攻击族手工构造，每条带 `family / expect / 预期 gate / reason_contains`。
-**自建集会过拟合**，所以报告里同时写清楚了“确定性规则层”和“语义层”的口径，详见 [docs/eval-report.md](docs/eval-report.md)。
+评测集在 `backend/eval/`：攻击集按攻击族手工构造，每条带 `family / expect / 预期 gate / reason_contains`；
+任务集是 40 条任务（问数 / 审批 / 知识问答 / 多步组合 / 安全），每条带 `plan / expected_tools / expected_contains / should_deny`。
+
+**自建集会过拟合**，所以两份报告都写清了口径：
+- 攻击集：[docs/eval-report.md](docs/eval-report.md) —— 分「确定性规则层」和「语义层」，后者阈值未标定；
+- 任务集：[docs/task-eval.md](docs/task-eval.md) —— 分「脚本规划（上限）」和「规则规划（无模型基线）」，脚本模式不代表模型能力。
 
 ---
 
@@ -258,7 +265,7 @@ python -m eval.run_eval --semantic required  # 带模型跑，观察 G2 语义�
 - [x] **五类工具失败处理**（超时重试 / 参数重规划 / 权限不重试 / 结果丢弃 / 业务回注，原因码进 trace）
 - [x] **Trace**（run / step 级时间线，`GET /api/runs/{id}`）
 - [ ] **Token 成本采集**（表字段已留，等 LLM usage 接入）
-- [ ] **任务级评测**（40 条任务 × 6 指标，进 CI）
+- [x] **任务级评测**（40 条任务 × 完成率 / 工具成功率 / 一次通过率 / 步数 / 延迟 / 人审率；smoke 进 CI）
 - [ ] **Docker Compose 一键部署**
 - [ ] **混合检索 RAG**（BM25 + 向量 + rerank + 引用）
 

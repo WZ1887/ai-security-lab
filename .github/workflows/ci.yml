@@ -36,6 +36,16 @@ jobs:
         run: |
           python -m eval.run_eval --markdown eval-report.md --json eval-report.json
 
+      # 任务级评测只跑 10 条 smoke（每类 2 条）：全量 40 条约 3 分钟，手动跑。
+      # 这一关守的是「该做的还能做成」，和上一关「该拦的还拦得住」互补。
+      - name: Task-level evaluation (smoke, 10 tasks)
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite://
+          APP_ENV: dev
+        run: |
+          python -m eval.run_tasks --smoke --no-write --quiet
+
       - name: Upload evaluation report
         uses: actions/upload-artifact@v4
         with:
