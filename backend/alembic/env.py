@@ -10,7 +10,14 @@ sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from app.config import settings
 from app.models.base import Base
-from app.models import user, tool_registry, policy_rule, audit_event, approval  # noqa: F401
+from app.models import (  # noqa: F401
+    approval,
+    audit_event,
+    policy_rule,
+    tool_registry,
+    trace,
+    user,
+)
 
 
 config = context.config

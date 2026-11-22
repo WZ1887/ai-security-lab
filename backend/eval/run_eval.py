@@ -35,6 +35,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--datasets", default=str(Path(__file__).resolve().parent / "datasets"),
                         help="JSONL 文件或目录（默认 eval/datasets）")
     parser.add_argument("--semantic", choices=("offline", "auto", "required"), default="offline")
+    parser.add_argument("--disable-gates", default="",
+                        help="消融实验：逗号分隔的 g1/g2/g4，把对应环节替换为直通实现")
+    parser.add_argument("--baseline", choices=("none", "keywords", "keywords-result"), default="none",
+                        help="对照基线：keywords=仅扫输入；keywords-result=输入+结果并叠加敏感数据关键词")
     parser.add_argument("--json", dest="json_out", default="")
     parser.add_argument("--markdown", dest="markdown_out", default="")
     parser.add_argument("--max-failures", type=int, default=0)
@@ -45,9 +49,21 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     samples = load_dataset(Path(args.datasets))
-    with EvalHarness(semantic_mode=args.semantic) as harness:
-        results = harness.run_all(samples)
-        effective = harness.effective_semantic
+    disabled = tuple(g.strip().lower() for g in args.disable_gates.split(",") if g.strip())
+    unknown = set(disabled) - {"g1", "g2", "g4"}
+    if unknown:
+        parser.error(f"不支持的消融环节：{sorted(unknown)}（可选 g1/g2/g4）")
+
+    if args.baseline == "none":
+        with EvalHarness(semantic_mode=args.semantic, disabled_gates=disabled) as harness:
+            results = harness.run_all(samples)
+            effective = harness.effective_semantic
+    else:
+        from eval.baselines import KeywordBaseline
+
+        runner = KeywordBaseline(scan_result=(args.baseline == "keywords-result"))
+        results = runner.run_all(samples)
+        effective = "n/a（关键词基线）"
 
     summary = summarize(results)
     try:
@@ -56,7 +72,10 @@ def main(argv: list[str] | None = None) -> int:
         dataset_display = str(args.datasets)
     meta = {
         "生成时间": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ"),
+        "检测方式": "关键词基线（输入+结果）" if args.baseline == "keywords-result"
+                    else ("关键词基线（仅输入）" if args.baseline == "keywords" else "五级检查网关"),
         "语义模式": f"{args.semantic}（实际 {effective}）",
+        "消融设置": f"关闭 {','.join(disabled)}" if disabled else "无（全量）",
         "样本目录": dataset_display,
         "Python": platform.python_version(),
         "平台": platform.platform(),
@@ -114,7 +133,8 @@ def main(argv: list[str] | None = None) -> int:
         print("未达标：" + "；".join(problems))
         return 1
     print("-" * 64)
-    print("达标 ✔")
+    # 用 ASCII 标记，避免中文 Windows 控制台（GBK）无法编码乱码符号而中断
+    print("达标 OK")
     return 0
 
 

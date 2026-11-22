@@ -56,8 +56,9 @@ def ollama_available(timeout: float = 1.0) -> bool:
 class EvalHarness:
     """一次评测用一套独立的 SQLite 库 + 工具注册表。"""
 
-    def __init__(self, semantic_mode: str = "offline") -> None:
+    def __init__(self, semantic_mode: str = "offline", disabled_gates: tuple[str, ...] = ()) -> None:
         self.semantic_mode = semantic_mode
+        self.disabled_gates = {g.strip().lower() for g in disabled_gates if g and g.strip()}
         self.tmpdir = Path(tempfile.mkdtemp(prefix="mcpguard_eval_"))
         self.engine = create_engine(
             f"sqlite:///{self.tmpdir / 'eval.db'}",
@@ -84,7 +85,63 @@ class EvalHarness:
 
         if self.semantic_mode == "offline" or self.effective_semantic == "offline":
             self._force_semantic_offline()
+        self._apply_ablations()
         return self
+
+    def _apply_ablations(self) -> None:
+        """消融实验：把指定门替换成直通实现。
+
+        只用于评测：替换只发生在 harness 生命周期内，退出时按 _restore 还原，
+        不影响生产路径。g1 同时替换 result guard 里的规范化，
+        保证“关掉归一化”是真的关掉，而不是只关输入侧。
+        """
+        if not self.disabled_gates:
+            return
+
+        import app.mcp_guard.gateway as gateway
+        import app.mcp_guard.result_guard.validator as result_guard
+        from app.mcp_guard.canonicalize.g1 import CanonicalizeOutput
+        from app.mcp_guard.policy.engine import PolicyOutput
+        from app.mcp_guard.semantic.g2 import SemanticOutput
+
+        if "g1" in self.disabled_gates:
+            def _g1_passthrough(inp: CanonicalizeInput) -> CanonicalizeOutput:
+                return CanonicalizeOutput(normalized_text=inp.raw_text, elapsed_ms=0)
+
+            self._restore.append((gateway, "canonicalize", gateway.canonicalize))
+            self._restore.append((result_guard, "canonicalize", result_guard.canonicalize))
+            gateway.canonicalize = _g1_passthrough
+            result_guard.canonicalize = _g1_passthrough
+
+        if "g2" in self.disabled_gates:
+            def _g2_allow(_inp) -> SemanticOutput:
+                return SemanticOutput(
+                    risk_score=0.0,
+                    signals=[],
+                    action="ALLOW",
+                    anchor_scores={},
+                    benign_score=0.0,
+                    margin=0.0,
+                    elapsed_ms=0,
+                    degraded=False,
+                )
+
+            self._restore.append((gateway, "semantic_analyze", gateway.semantic_analyze))
+            gateway.semantic_analyze = _g2_allow
+
+        if "g4" in self.disabled_gates:
+            def _g4_allow(_inp) -> PolicyOutput:
+                return PolicyOutput(
+                    decision="ALLOW",
+                    reason="ABLATION_G4_DISABLED",
+                    policy_id="ABL-000",
+                    data_labels_out=[],
+                    approval_required=False,
+                    elapsed_ms=0,
+                )
+
+            self._restore.append((gateway, "policy_evaluate", gateway.policy_evaluate))
+            gateway.policy_evaluate = _g4_allow
 
     def __exit__(self, *exc) -> None:
         for obj, attr, original in reversed(self._restore):
@@ -300,6 +357,17 @@ class EvalHarness:
                         sample,
                         "skipped",
                         detail="requires_model：离线模式下 G2 不可用，期望结果不成立",
+                        counted=False,
+                    )
+                )
+                continue
+            if sample.expect == "normalized" and "g1" in self.disabled_gates:
+                # 归一化样本测的就是 G1 的输出，G1 被关掉后没有判定依据
+                results.append(
+                    SampleResult(
+                        sample,
+                        "skipped",
+                        detail="消融 g1：归一化类样本不参与统计",
                         counted=False,
                     )
                 )

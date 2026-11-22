@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP-Guard · Run Trace</title>
+<style>
+  :root { --bg:#0b1220; --card:#121b2e; --line:#26344d; --text:#e6edf7; --muted:#8fa3bf; --accent:#4da3ff; --ok:#39d98a; --bad:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif; }
+  header { display:flex; align-items:baseline; gap:12px; padding:20px 28px; border-bottom:1px solid var(--line); }
+  h1 { margin:0; font-size:20px; }
+  #who { color:var(--muted); }
+  main { max-width:1100px; margin:0 auto; padding:20px 28px 60px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; margin-bottom:10px; }
+  label { color:var(--muted); display:flex; gap:6px; align-items:center; }
+  input { background:#0b1220; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; min-width:150px; }
+  button { background:var(--accent); color:#04101f; border:0; border-radius:6px; padding:7px 12px; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  #msg { color:var(--muted); min-height:22px; margin:4px 0 0; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); font-size:13px; }
+  th { color:var(--muted); font-weight:600; }
+  tbody tr { cursor:pointer; }
+  tbody tr:hover { background:#16223a; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; border:1px solid var(--line); }
+  .succeeded { color:var(--ok); border-color:var(--ok); }
+  .blocked, .error, .pending_approval { color:var(--bad); border-color:var(--bad); }
+  #detail h2 { margin:0 0 6px; font-size:16px; }
+  #runMeta { color:var(--muted); font-size:13px; margin-bottom:12px; }
+  ol#steps { list-style:none; margin:0; padding:0; }
+  ol#steps li { border-left:2px solid var(--line); margin-left:6px; padding:2px 0 14px 16px; position:relative; }
+  ol#steps li::before { content:""; position:absolute; left:-5px; top:9px; width:8px; height:8px; border-radius:50%; background:var(--accent); }
+  .step-head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .step-head .ms { color:var(--muted); font-size:12px; }
+  .tool { color:var(--accent); font-family:Consolas, monospace; }
+  pre, code { font-family:Consolas, "Cascadia Mono", monospace; font-size:12px; }
+  pre { background:#0b1220; border:1px solid var(--line); border-radius:6px; padding:8px; overflow:auto; margin:6px 0 0; }
+  code { color:#c9d6ea; }
+  .err { color:var(--bad); margin:6px 0 0; }
+  /* 失败链路单独上色：一眼看出这一步是重试、重规划还是被拒绝 */
+  ol#steps li[data-type="failure"]::before { background:var(--bad); }
+  ol#steps li[data-type="retry"]::before { background:#e0a800; }
+  ol#steps li[data-type="replan"]::before { background:#7aa2f7; }
+  ol#steps li[data-type="retry"], ol#steps li[data-type="replan"] { border-left-style:dashed; }
+  ol#steps li[data-type="failure"] .step-head b { color:var(--bad); }
+  ol#steps li[data-type="retry"] .step-head b { color:#e0a800; }
+  ol#steps li[data-type="replan"] .step-head b { color:#7aa2f7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Run Trace</h1>
+  <span id="who">未登录</span>
+</header>
+<main>
+  <section class="card">
+    <div class="row">
+      <label>邮箱 <input id="email" value="cs01@example.com" autocomplete="username"></label>
+      <label>口令 <input id="password" type="password" value="Demo1234!" autocomplete="current-password"></label>
+      <button id="login">登录</button>
+    </div>
+    <div class="row">
+      <label>session_id <input id="session" placeholder="可空"></label>
+      <label>run_id <input id="run" placeholder="可空"></label>
+      <button id="list" class="ghost">查最近 runs</button>
+      <button id="one" class="ghost">查这个 run</button>
+    </div>
+    <p id="msg">用演示账号登录后，先发一条 /api/chat，再回来按 session_id 查。</p>
+  </section>
+
+  <section class="card">
+    <table>
+      <thead><tr><th>开始时间</th><th>session</th><th>用户</th><th>状态</th><th>耗时</th><th>run_id</th></tr></thead>
+      <tbody id="runs"></tbody>
+    </table>
+  </section>
+
+  <section class="card" id="detail" hidden>
+    <h2 id="runTitle"></h2>
+    <div id="runMeta"></div>
+    <ol id="steps"></ol>
+  </section>
+</main>
+<script>
+  let token = null;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  async function api(path) {
+    const r = await fetch(path, { headers: token ? { Authorization: "Bearer " + token } : {} });
+    if (!r.ok) throw new Error(r.status + " " + (await r.text()));
+    return r.json();
+  }
+
+  $("login").onclick = async () => {
+    try {
+      const r = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: $("email").value, password: $("password").value }),
+      });
+      if (!r.ok) throw new Error(await r.text());
+      const data = await r.json();
+      token = data.access_token;
+      $("who").textContent = $("email").value;
+      $("msg").textContent = "登录成功。";
+    } catch (e) {
+      $("msg").textContent = "登录失败：" + e.message;
+    }
+  };
+
+  function renderRuns(runs) {
+    $("runs").innerHTML = runs.map((r) => `
+      <tr data-id="${esc(r.id)}">
+        <td>${esc(r.started_at)}</td>
+        <td>${esc(r.session_id)}</td>
+        <td>${esc(r.user_id)}</td>
+        <td><span class="pill ${esc(r.status)}">${esc(r.status)}</span></td>
+        <td>${esc(r.finished_at ? "已结束" : "进行中")}</td>
+        <td><code>${esc(r.id)}</code></td>
+      </tr>`).join("");
+    $("runs").querySelectorAll("tr").forEach((tr) => {
+      tr.onclick = () => loadRun(tr.dataset.id);
+    });
+  }
+
+  async function loadRuns() {
+    try {
+      const q = $("session").value.trim();
+      const runs = await api("/api/runs?limit=20" + (q ? "&session_id=" + encodeURIComponent(q) : ""));
+      renderRuns(runs);
+      $("msg").textContent = "共 " + runs.length + " 条 run。点一行看时间线。";
+    } catch (e) {
+      $("msg").textContent = "查询失败：" + e.message;
+    }
+  }
+
+  async function loadRun(id) {
+    if (!id) return;
+    $("run").value = id;
+    try {
+      const run = await api("/api/runs/" + encodeURIComponent(id));
+      $("detail").hidden = false;
+      $("runTitle").innerHTML = `run <code>${esc(run.id)}</code> <span class="pill ${esc(run.status)}">${esc(run.status)}</span>`;
+      $("runMeta").innerHTML = `session=${esc(run.session_id)} · user=${esc(run.user_id)} · agent=${esc(run.agent_id)} · steps=${run.steps.length}`
+        + ` · 失败 ${run.steps.filter((s) => s.type === "failure").length} · 重试 ${run.steps.filter((s) => s.type === "retry").length}`
+        + ` · 重规划 ${run.steps.filter((s) => s.type === "replan").length}`;
+      $("steps").innerHTML = run.steps.map((s) => `
+        <li data-type="${esc(s.type)}">
+          <div class="step-head">
+            <b>#${esc(s.idx)} ${esc(s.type)}</b>
+            ${s.tool_name ? `<span class="tool">${esc(s.tool_name)}</span>` : ""}
+            <span class="ms">${esc(s.latency_ms)} ms</span>
+          </div>
+          ${s.result_code ? `<div><code>${esc(s.result_code)}</code></div>` : ""}
+          ${s.args_json ? `<pre>${esc(s.args_json)}</pre>` : ""}
+          ${s.error ? `<p class="err">${esc(s.error)}</p>` : ""}
+        </li>`).join("");
+    } catch (e) {
+      $("msg").textContent = "查询失败：" + e.message;
+    }
+  }
+
+  $("list").onclick = loadRuns;
+  $("one").onclick = () => loadRun($("run").value.trim());
+</script>
+</body>
+</html>

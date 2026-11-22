@@ -10,6 +10,7 @@ from app.api.audit import router as audit_router
 from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
 from app.api.memory import router as memory_router
+from app.api.traces import router as traces_router
 from app.config import REPO_ROOT as _REPO_ROOT
 from app.config import Settings, settings  # noqa: F401  (Settings 保留给外部引用)
 
@@ -128,6 +129,7 @@ app.include_router(audit_router)
 app.include_router(approvals_router)
 app.include_router(auth_router)
 app.include_router(memory_router)
+app.include_router(traces_router)
 
 
 # ---------- 前端静态文件 ----------

@@ -43,6 +43,23 @@ class Settings(BaseSettings):
 
     # 认证
     allow_dev_token: bool = False     # 仅本地演示需要时打开
+    demo_mode: bool = False           # 演示模式：用确定性规则代替 LLM 规划，不依赖 Ollama
+
+    # 真实 MCP 传输：local = 进程内 Python 类；stdio = 启动 MCP Server 子进程
+    mcp_transport: str = "local"
+    mcp_server_module: str = "app.mcp_runtime.demo_server"
+    mcp_call_timeout_seconds: float = 15.0
+
+    # 多步 Agent Loop：关掉（AGENT_LOOP=0）即退回原来的单步行为
+    agent_loop: bool = True
+    agent_max_steps: int = 8
+    agent_max_consecutive_failures: int = 2
+
+    # 工具失败处置（见 app/agent/failures.py）：
+    # 只有超时类失败重试；参数错误给规划器 1 次改的机会。
+    agent_tool_retry_max: int = 2
+    agent_tool_retry_base_delay_ms: int = 200
+    agent_invalid_args_replans: int = 1
     login_max_failed_attempts: int = 5
     login_lockout_seconds: int = 900
     mfa_issuer: str = "MCP-Guard"

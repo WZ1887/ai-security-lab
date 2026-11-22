@@ -69,14 +69,21 @@ def build_registry_rows(servers: list[BaseMCPServer] | None = None) -> list[dict
     return rows
 
 
-def build_tool_index(servers: list[BaseMCPServer] | None = None) -> dict[str, dict]:
+def build_tool_index(
+    servers: list[BaseMCPServer] | None = None,
+    executor_map: dict[str, object] | None = None,
+) -> dict[str, dict]:
     """tool_name -> 调用侧需要的元数据（含执行器）。
 
     调用侧（api/chat.py）用它拿哈希和 executor，避免再写一份副本。
     这里算出的哈希代表“Server 当前声明的元数据”，
     G3 会拿它和注册表里的值比对，两边不一致即在 G3 拦截。
+
+    `executor_map` 允许按工具替换执行传输（例如把三个无状态工具切到
+    真实 MCP stdio），未列出的工具继续走本地 Server；元数据与哈希不变。
     """
     servers = default_servers() if servers is None else servers
+    executor_map = executor_map or {}
     index: dict[str, dict] = {}
     for server in servers:
         for spec in server.list_tools():
@@ -93,7 +100,7 @@ def build_tool_index(servers: list[BaseMCPServer] | None = None) -> dict[str, di
                 "capability_hash": compute_hash(spec.capability),
                 "risk_level": spec.risk_level,
                 "output_labels": list(spec.output_labels),
-                "executor": server.call_tool,
+                "executor": executor_map.get(spec.name, server.call_tool),
             }
     return index
 
