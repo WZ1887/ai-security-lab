@@ -69,6 +69,7 @@ G1 Canonicalize ─► G2 Semantic ─► G3 Tool trust ─► G4 Policy + Data 
 
 > 这些数字证明的是“实现符合设计”，不是“对未知攻击 100% 检出”。
 > 每个数字的命令与出处统一写在 [docs/benchmark.md](docs/benchmark.md)；逐 Gate 数据与失败案例见 [docs/eval-report.md](docs/eval-report.md)。
+> 第一次读代码？从 [docs/开发指南.md](docs/开发指南.md) 开始：一次请求的完整旅程、五道 Gate 拆解、四个常见改动 recipe。
 
 ---
 
@@ -293,7 +294,7 @@ python -m eval.run_tasks --smoke             # CI 用的 10 条子集
 ```
 ai-security-lab/
 ├── .github/workflows/ci.yml     # pytest + 离线评测门禁
-├── docs/                        # attack-catalog / security-controls / implementation-status / eval-report
+├── docs/                        # 开发指南 / attack-catalog / security-controls / implementation-status / 评测报告
 ├── frontend/                    # chat.html, admin.html, redteam.html
 ├── backend/
 │   ├── alembic/                 # 数据库迁移

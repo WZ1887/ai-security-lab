@@ -212,6 +212,20 @@ def _execute_tool(
     g2_out: Any,
     approval_token: str | None = None,
 ) -> GatewayResponse:
+    """把「规划器提议的一次调用」翻译成网关请求。
+
+    三件事在这里定死，后面的闸门才有依据：
+
+    - **身份**：`user_id` 取 `principal.resource_user_id`（代理场景是被代理的客户），
+      模型给的参数里没有任何身份字段，伪造不了；
+    - **工具元数据**：server_id / 指纹 / 版本 / 4 个哈希全部取自 `_TOOL_INDEX`，
+      不信任调用方传上来的任何东西；
+    - **上下文标签**：`data_labels_in` 来自会话级累积（会话里已经碰过什么数据），
+      多步组合攻击能被拦住，靠的就是这个字段。
+
+    G1/G2 以 `PrecomputedGates` 传入：同一轮对话里只算一次，
+    否则每一步都要重新做一次嵌入（等于每步一次模型调用）。
+    """
     return handle_tool_call(
         db,
         GatewayRequest(
@@ -361,6 +375,21 @@ def _run_agent_loop(
     memory_facts: list[str],
     start: float,
 ) -> ChatResponse:
+    """多步循环：plan → act → observe → plan … → final。
+
+    读这个函数抓住四条线：
+
+    1. **谁在决定下一步**：`plan()`（演示模式下换成规则规划器）只看得到
+       「用户原始输入 + 历史 observations」。它不知道身份、权限、标签，
+       所以它只能“提议”，不能“决定”。
+    2. **哪一步才算数**：每个提议都要过一次网关（`_execute_tool`），
+       拒绝、转审批、失败都在那一层发生；这里只负责按结果继续或停下。
+    3. **怎么不卡死**：三种刹车叠加——步数上限（max_steps）、
+       重复状态（seen）、连续失败（failures）。
+    4. **回复从哪来**：回复不是模型写的，而是把 observations 渲染成人话
+       （`_compose_loop_reply`）。所以“被拒绝”不会被说成“已完成”，
+       失败的那一步也会如实出现在回复里。
+    """
     agent_id = principal.agent_id or principal.user_id
     observations: list[dict] = []
     seen: set[str] = set()
@@ -530,6 +559,8 @@ def _run_agent_loop(
             )
             return resp
 
+        # 只有真正执行过的调用才记进 seen：参数不合法、被网关直接拦下的调用
+        # 一步都没执行，若也算“没进展”，一次手滑就会被误判成死循环。
         seen.add(state_key)
 
         # 结果结构不符 / 未通过 Result Guard：丢弃结果，不进观察、不进会话标签
@@ -579,6 +610,8 @@ def _run_agent_loop(
         _add_session_labels(req.session_id, gw_resp.result_labels)
         failures = 0
     else:
+        # for 循环正常跑完、一次都没 break —— 说明步数被用光了，不是正常收尾。
+        # 注意这和 FINAL 是两回事：回复里要如实写“已停止”，不能假装做完。
         stop_reason = "MAX_STEPS"
 
     resp.reply = _compose_loop_reply(observations, stop_reason)
