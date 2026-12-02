@@ -71,6 +71,9 @@ G1 Canonicalize ─► G2 Semantic ─► G3 Tool trust ─► G4 Policy + Data 
 > 每个数字的命令与出处统一写在 [docs/benchmark.md](docs/benchmark.md)；逐 Gate 数据与失败案例见 [docs/eval-report.md](docs/eval-report.md)。
 > 第一次读代码？从 [docs/开发指南.md](docs/开发指南.md) 开始：一次请求的完整旅程、五道 Gate 拆解、四个常见改动 recipe。
 
+> **只想审计、不想部署？** [`skills/mcp-guard-audit-lite/SKILL.md`](skills/mcp-guard-audit-lite/SKILL.md)
+> 是一份能直接装进 Claude Code / Cursor 的审计技能：12 个问题、判定口径、20 分钟先查哪三条。
+
 ---
 
 ## 快速开始
@@ -250,6 +253,18 @@ python -m eval.run_tasks --smoke             # CI 用的 10 条子集
 
 ---
 
+## 把方法带走：SKILL.md 审计
+
+网关是给「要自己跑一套」的人准备的。只想知道「我现在这套有没有问题」的人，需要的不是服务，是流程。
+
+[`skills/mcp-guard-audit-lite/SKILL.md`](skills/mcp-guard-audit-lite/SKILL.md) 可以直接装进 Claude Code / Cursor：
+12 个问题、`pass / partial / fail` 判定口径，以及「如果只查三条，查哪三条」——C9 审批令牌、C4 数据流、C5 归一化，这三条能抓住代码评审最常漏掉的失败模式。
+
+精简版到这里为止。它**不含**：每项检查的通过/失败判据、真实失败模式、影响 × 可达性定级、各客户端配置位置、只读盘点脚本、报告模板。
+完整版作为 SKILL.md 发布在 Agensi：<https://www.agensi.io/users/zihao-wang>
+
+---
+
 ## 已知边界
 
 这部分是刻意保留的，不藏：
@@ -262,7 +277,7 @@ python -m eval.run_tasks --smoke             # CI 用的 10 条子集
 - **沙箱没有进程隔离**：同进程调用 + 路径白名单 + symlink 逃逸检查，没有资源限制和网络白名单。
 - **策略仍硬编码**：`policy_rules` 表建了没接线，规则在 `policy/rules.py`。
 - **G2 阈值未标定**：0.6 / 0.85 是经验值，`--semantic required` 才能看到真实分布。
-- **Docker Compose 还没做**：现在只能按上面的命令手动起；Redis 不是必需依赖。
+- **Compose 是单机形态**：`docker compose up` 起 api + postgres，入口自动迁移；没有多副本、没有健康检查外的自愈，生产要换编排。Redis 只在 `--profile cache` 里，当前代码用不到。
 
 完整清单与“为什么没做”的取舍见 [docs/implementation-status.md](docs/implementation-status.md)。
 
