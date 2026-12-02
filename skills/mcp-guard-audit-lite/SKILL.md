@@ -66,8 +66,8 @@ A `pass` means "this failure mode was not found today" — it is not a clean bil
   remote transports; prints env var names, never values
 - A findings report template with scope, evidence, "could not verify", and a fix list
 
-The full version is published as a SKILL.md on Agensi:
-<https://www.agensi.io/users/zihao-wang>
+The full version is published as a SKILL.md on Agensi (free):
+<https://www.agensi.io/skills/mcp-guard-audit>
 
 ## Where the checks come from
 

@@ -261,7 +261,7 @@ python -m eval.run_tasks --smoke             # CI 用的 10 条子集
 12 个问题、`pass / partial / fail` 判定口径，以及「如果只查三条，查哪三条」——C9 审批令牌、C4 数据流、C5 归一化，这三条能抓住代码评审最常漏掉的失败模式。
 
 精简版到这里为止。它**不含**：每项检查的通过/失败判据、真实失败模式、影响 × 可达性定级、各客户端配置位置、只读盘点脚本、报告模板。
-完整版作为 SKILL.md 发布在 Agensi：<https://www.agensi.io/users/zihao-wang>
+完整版作为 SKILL.md 发布在 Agensi（免费）：<https://www.agensi.io/skills/mcp-guard-audit>
 
 ---
 
